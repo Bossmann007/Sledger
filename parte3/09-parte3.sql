@@ -155,38 +155,15 @@ SELECT COUNT(*) AS transacoes_depois, (SELECT COUNT(*) FROM Lancamento) AS lanca
 SELECT id_conta, saldo_disponivel FROM vw_saldo_conta WHERE id_conta IN (@origem, @destino);
 
 -- =====================================================================
--- 10.1 Índice: consulta P05 (depósitos pendentes, JOIN de 5 tabelas)
+-- 10.1 Índice sobre Movimentacao (status, solicitada_em) para a fila de depósitos pendentes
 -- O filtro é m.status = 'PENDENTE'. O índice idx_mov_tipo_status (tipo_mov, status)
 -- da Parte 2 não serve, porque a consulta não filtra tipo_mov (primeira coluna).
 -- =====================================================================
 
--- estatísticas atualizadas antes de comparar os planos
-ANALYZE TABLE Movimentacao, Deposito, Cliente, Ativo, RedeBlockchain;
-
-EXPLAIN FORMAT=TREE
-SELECT cl.nome AS cliente, a.simbolo, rb.nome AS rede, m.valor, m.status,
-       m.solicitada_em, DATEDIFF(CURDATE(), m.solicitada_em) AS dias_pendente, d.tx_hash_rede
-FROM Movimentacao m
-JOIN Deposito d        ON m.id_movimentacao = d.id_movimentacao
-JOIN Cliente cl        ON m.id_cliente = cl.id_cliente
-JOIN Ativo a           ON m.id_ativo = a.id_ativo
-JOIN RedeBlockchain rb ON a.id_rede = rb.id_rede
-WHERE m.status = 'PENDENTE'
-ORDER BY dias_pendente DESC, m.solicitada_em;
+-- consulta da P05 omitida da versão pública (EXPLAIN antes e depois do índice)
 
 CREATE INDEX idx_mov_status_data ON Movimentacao (status, solicitada_em);
 ANALYZE TABLE Movimentacao;
-
-EXPLAIN FORMAT=TREE
-SELECT cl.nome AS cliente, a.simbolo, rb.nome AS rede, m.valor, m.status,
-       m.solicitada_em, DATEDIFF(CURDATE(), m.solicitada_em) AS dias_pendente, d.tx_hash_rede
-FROM Movimentacao m
-JOIN Deposito d        ON m.id_movimentacao = d.id_movimentacao
-JOIN Cliente cl        ON m.id_cliente = cl.id_cliente
-JOIN Ativo a           ON m.id_ativo = a.id_ativo
-JOIN RedeBlockchain rb ON a.id_rede = rb.id_rede
-WHERE m.status = 'PENDENTE'
-ORDER BY dias_pendente DESC, m.solicitada_em;
 
 -- =====================================================================
 -- 10.2 Log binário (conferência das variáveis usadas no plano de backup)

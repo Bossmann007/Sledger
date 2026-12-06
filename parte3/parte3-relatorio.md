@@ -163,30 +163,7 @@ Justificativa: no momento do erro já havia uma transação e dois lançamentos 
 
 ### 10.1 Análise de Índices
 
-**Consulta escolhida:** P05 da Parte 2, depósitos pendentes (JOIN de cinco tabelas), usada pela operação para acompanhar a fila de confirmação.
-
-```sql
-SELECT cl.nome AS cliente, a.simbolo, rb.nome AS rede, m.valor, m.status,
-       m.solicitada_em, DATEDIFF(CURDATE(), m.solicitada_em) AS dias_pendente, d.tx_hash_rede
-FROM Movimentacao m
-JOIN Deposito d        ON m.id_movimentacao = d.id_movimentacao
-JOIN Cliente cl        ON m.id_cliente = cl.id_cliente
-JOIN Ativo a           ON m.id_ativo = a.id_ativo
-JOIN RedeBlockchain rb ON a.id_rede = rb.id_rede
-WHERE m.status = 'PENDENTE'
-ORDER BY dias_pendente DESC, m.solicitada_em;
-```
-
-**Plano de execução antes (EXPLAIN):**
-
-```
--> Sort: dias_pendente DESC, m.solicitada_em
-    -> Nested loop inner join  (cost=63.3 rows=35.5)
-        ...
-        -> Covering index scan on a using uk_ativo_rede_simbolo  (cost=2.25 rows=20)
-        -> Filter: (m.status = 'PENDENTE')  (cost=0.759 rows=1.77)
-            -> Index lookup on m using fk_mov_ativo_idx (id_ativo = a.id_ativo)  (cost=0.759 rows=7.1)
-```
+Consulta da P05 omitida da versão pública (a consulta e os planos de execução antes e depois do índice).
 
 O banco percorre todos os ativos e, para cada um, lê todas as movimentações daquele ativo (142 no total) para só então filtrar `PENDENTE`, que são 13. O índice `idx_mov_tipo_status (tipo_mov, status)` criado na Parte 2 não é usado: a consulta não filtra `tipo_mov`, que é a primeira coluna do índice (regra do prefixo à esquerda).
 
@@ -194,15 +171,6 @@ O banco percorre todos os ativos e, para cada um, lê todas as movimentações d
 
 ```sql
 CREATE INDEX idx_mov_status_data ON Movimentacao (status, solicitada_em);
-```
-
-**Plano depois:**
-
-```
--> Nested loop inner join  (cost=20.3 rows=13)
-    ...
-        -> Sort: dias_pendente DESC, m.solicitada_em  (cost=2.05 rows=13)
-            -> Index lookup on m using idx_mov_status_data (status = 'PENDENTE')  (cost=2.05 rows=13)
 ```
 
 O índice vai direto às 13 movimentações pendentes, ordena só essas 13 e depois faz as junções pela chave primária. O custo estimado caiu de 63,3 para 20,3. `status` é a primeira coluna porque é o filtro de igualdade; `solicitada_em` vem em seguida para servir à ordenação e a filtros por período ("pendentes há mais de N dias"). O ganho cresce com o volume: a fila de pendentes continua pequena enquanto o histórico de movimentações confirmadas só aumenta. O custo é um índice a mais para manter a cada `INSERT`/`UPDATE` em `Movimentacao`, aceitável porque a tabela é muito mais lida do que escrita.

@@ -7,7 +7,6 @@
 -- ATENÇÃO, efeitos fora do schema: recria os usuários analista, operador, compliance, auditor e dba
 -- (@localhost) e os papéis r_*, e grava binlog_expire_logs_seconds com SET PERSIST (seção 10.2).
 -- Em macOS/Windows (lower_case_table_names 1 ou 2) o DROP SCHEMA `sledger` também apaga um schema `Sledger`.
-SET SQL_SAFE_UPDATES = 0; -- os UPDATE/DELETE filtram por colunas que não são chave (modo seguro do Workbench)
 
 -- ===== PARTE 1: DDL =====
 
@@ -1576,13 +1575,6 @@ INSERT INTO `FolhaProva` (`id_folha`, `id_snapshot`, `id_cliente`, `saldo_devido
   (162, 40, 20, 909.80000000, '5cf9066c416c1b4d0449e693369f0496b0b225d24fcdcccf60b9ac974bd74bea');
 
 
--- ===== PARTE 2: PARÂMETROS USADOS PELA PARTE 3 =====
-
-USE sledger;
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
-SET @data_referencia = '2026-10-13 00:00:00'; -- "hoje" fixo da base simulada (usado na seção 10.1)
-
-
 -- ===== PARTE 2: VALIDAÇÃO =====
 
 -- Validação da base. V00 mostra a contagem por tabela (todas >= 20);
@@ -1870,46 +1862,15 @@ SELECT s.id_conta, s.saldo_disponivel,
 FROM vw_saldo_conta s WHERE s.id_conta IN (@origem, @destino);
 
 -- =====================================================================
--- 10.1 Índice: consulta P05 (depósitos pendentes, JOIN de 5 tabelas), exatamente como na seção 7
--- (usa @data_referencia, definida antes da P01). FORMAT=TRADITIONAL mostra o plano em tabela;
--- o mesmo plano em árvore sai com EXPLAIN FORMAT=TREE.
+-- 10.1 Índice sobre Movimentacao (status, solicitada_em) para a fila de depósitos pendentes
 -- O filtro é m.status = 'PENDENTE'. O índice idx_mov_tipo_status (tipo_mov, status)
 -- da Parte 2 não serve, porque a consulta não filtra tipo_mov (primeira coluna).
 -- =====================================================================
 
--- estatísticas atualizadas antes de comparar os planos
-ANALYZE TABLE Movimentacao, Deposito, Cliente, Ativo, RedeBlockchain;
-
-EXPLAIN FORMAT=TRADITIONAL
-SELECT cl.nome AS cliente, cl.documento, a.simbolo, rb.nome AS rede, m.valor,
-       ROUND(m.valor * a.preco_usd, 2) AS valor_usd, m.status,
-       CONCAT(d.confirmacoes_atuais, '/', d.confirmacoes_minimas) AS confirmacoes,
-       m.solicitada_em AS detectado_em, DATEDIFF(@data_referencia, m.solicitada_em) AS dias_pendente,
-       d.tx_hash_rede
-FROM Movimentacao m
-JOIN Deposito d ON m.id_movimentacao = d.id_movimentacao
-JOIN Cliente cl ON m.id_cliente = cl.id_cliente
-JOIN Ativo a ON m.id_ativo = a.id_ativo
-JOIN RedeBlockchain rb ON a.id_rede = rb.id_rede
-WHERE m.status = 'PENDENTE'
-ORDER BY dias_pendente DESC, m.solicitada_em;
+-- consulta da P05 omitida da versão pública (EXPLAIN antes e depois do índice)
 
 CREATE INDEX idx_mov_status_data ON Movimentacao (status, solicitada_em);
 ANALYZE TABLE Movimentacao;
-
-EXPLAIN FORMAT=TRADITIONAL
-SELECT cl.nome AS cliente, cl.documento, a.simbolo, rb.nome AS rede, m.valor,
-       ROUND(m.valor * a.preco_usd, 2) AS valor_usd, m.status,
-       CONCAT(d.confirmacoes_atuais, '/', d.confirmacoes_minimas) AS confirmacoes,
-       m.solicitada_em AS detectado_em, DATEDIFF(@data_referencia, m.solicitada_em) AS dias_pendente,
-       d.tx_hash_rede
-FROM Movimentacao m
-JOIN Deposito d ON m.id_movimentacao = d.id_movimentacao
-JOIN Cliente cl ON m.id_cliente = cl.id_cliente
-JOIN Ativo a ON m.id_ativo = a.id_ativo
-JOIN RedeBlockchain rb ON a.id_rede = rb.id_rede
-WHERE m.status = 'PENDENTE'
-ORDER BY dias_pendente DESC, m.solicitada_em;
 
 -- =====================================================================
 -- 10.2 Log binário (conferência das variáveis usadas no plano de backup)
