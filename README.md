@@ -29,7 +29,7 @@ Em um MySQL 8 local, como `root`. Cada parte tem a sua própria ordem de execuç
 
 1. **Parte 1**: `mysql -u root -p < sql/01-ddl.sql` (schema `Sledger`) e depois `sql/02-verificacao.sql`. No MySQL Workbench: **File → Open SQL Script** → `sql/01-ddl.sql` → Execute.
 2. **Parte 2**: os scripts de [`parte2/`](parte2/), na ordem do [`parte2/README.md`](parte2/README.md) (schema `sys2`).
-3. **Parte 3**: [`parte3/Sledger-PjBL-Final.sql`](parte3/Sledger-PjBL-Final.sql) roda as Partes 1, 2 e 3 do zero no schema `sledger`, com um único comando: `mysql -u root < parte3/Sledger-PjBL-Final.sql`. Antes, troque as senhas placeholder dos usuários (ver [`parte3/README.md`](parte3/README.md)).
+3. **Parte 3**: um único script, [`parte3/Sledger-PjBL-Final.sql`](parte3/Sledger-PjBL-Final.sql), que roda do zero no schema `sledger`: `mysql -u root < parte3/Sledger-PjBL-Final.sql`. Ele já refaz as Partes 1 e 2 (sem as consultas e alterações da Parte 2), então não precisa rodar os passos 1 e 2 antes. `parte3/09-parte3.sql` e `parte3/parte3-relatorio.md` são o trecho entregue da Parte 3 e não são para executar. Antes, troque as senhas placeholder dos usuários (ver [`parte3/README.md`](parte3/README.md)).
 
 ## Entrega da Parte 1 (`docs/` + `sql/`)
 
