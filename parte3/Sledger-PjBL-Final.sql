@@ -1,5 +1,5 @@
 -- Sledger - PjBL completo (Partes 1, 2 e 3). MySQL 8+, executar como root, do início ao fim.
--- Schema: sledger. Ordem: DDL, melhorias, carga, views, validação e Parte 3. As consultas, as alterações
+-- Schema: sledger. Ordem: DDL, melhorias, carga, validação e Parte 3. As consultas, as alterações
 -- (UPDATE/DELETE) e as consultas do professor da Parte 2 não fazem parte deste arquivo.
 -- Roda do início ao fim sem parar: a falha proposital da seção 9.2 (ERROR 1644)
 -- é capturada pela procedure sp_teste_falha, que mostra o erro e deixa o script seguir.
@@ -1576,44 +1576,6 @@ INSERT INTO `FolhaProva` (`id_folha`, `id_snapshot`, `id_cliente`, `saldo_devido
   (162, 40, 20, 909.80000000, '5cf9066c416c1b4d0449e693369f0496b0b225d24fcdcccf60b9ac974bd74bea');
 
 
--- ===== PARTE 2: VIEWS =====
-
-USE sledger;
--- V1: saldo derivado por conta (criada na Parte 2, melhoria M7) -> ver seção I.4.2 do relatório
--- As demais views encapsulam consultas da Parte 2 para os perfis da Parte 3.
-
-CREATE OR REPLACE VIEW vw_fila_depositos_pendentes AS
-SELECT m.id_movimentacao, cl.nome AS cliente, a.simbolo, m.valor, m.solicitada_em,
-       d.confirmacoes_atuais, d.confirmacoes_minimas
-FROM Movimentacao m
-JOIN Deposito d ON d.id_movimentacao = m.id_movimentacao
-JOIN Cliente cl ON cl.id_cliente = m.id_cliente
-JOIN Ativo a ON a.id_ativo = m.id_ativo
-WHERE m.status = 'PENDENTE';
-
-CREATE OR REPLACE VIEW vw_reservas_ativas AS
-SELECT r.id_reserva, r.id_saque, cl.nome AS cliente, a.simbolo, r.valor, r.criada_em
-FROM ReservaSaldo r
-JOIN Movimentacao m ON m.id_movimentacao = r.id_saque
-JOIN Cliente cl ON cl.id_cliente = m.id_cliente
-JOIN Ativo a ON a.id_ativo = m.id_ativo
-WHERE r.liberada_em IS NULL;
-
-CREATE OR REPLACE VIEW vw_cobertura_snapshot AS
-SELECT sr.id_snapshot, a.simbolo, sr.capturado_em, sr.total_devido_clientes, sr.total_on_chain,
-       ROUND(100 * sr.total_on_chain / sr.total_devido_clientes, 2) AS cobertura_pct, sr.status
-FROM SnapshotReserva sr
-JOIN Ativo a ON a.id_ativo = sr.id_ativo;
-
-CREATE OR REPLACE VIEW vw_posicao_cliente_usd AS
-SELECT s.id_cliente, cl.nome, a.simbolo, s.saldo_disponivel,
-       ROUND(s.saldo_disponivel * a.preco_usd, 2) AS disponivel_usd
-FROM vw_saldo_conta s
-JOIN Cliente cl ON cl.id_cliente = s.id_cliente
-JOIN Ativo a ON a.id_ativo = s.id_ativo
-WHERE s.tipo_conta = 'CLIENTE';
-
-
 -- ===== PARTE 2: PARÂMETROS USADOS PELA PARTE 3 =====
 
 USE sledger;
@@ -1750,7 +1712,6 @@ GRANT SELECT ON sledger.Ativo          TO 'r_analista';
 GRANT SELECT ON sledger.RedeBlockchain TO 'r_analista';
 GRANT SELECT ON sledger.Conta          TO 'r_analista';
 GRANT SELECT ON sledger.vw_saldo_conta TO 'r_analista';
-GRANT SELECT ON sledger.vw_posicao_cliente_usd TO 'r_analista';
 GRANT SELECT (id_cliente, nome, status) ON sledger.Cliente TO 'r_analista';
 
 -- Perfil 2: Operador_Tesouraria. Registra depósitos e saques, atualiza confirmações e status.
