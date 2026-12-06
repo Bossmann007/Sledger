@@ -9,16 +9,29 @@
 
 # Sledger — Arquitetura de Banco de Dados (PUCPR)
 
-Sistema de custódia de criptomoedas com partida dobrada e prova de reservas — **Parte I** (PjBL).
+Sistema de custódia de criptomoedas com partida dobrada e prova de reservas — projeto PjBL completo, **Partes 1, 2 e 3**.
 
 ## Integrantes
 
-| Nome | RA |
-|------|-----|
-| | |
-| | |
+Projeto em dupla.
 
-## Entrega (`docs/` + `sql/`)
+## Partes do projeto
+
+| Parte | Conteúdo | Pasta |
+|---|---|---|
+| 1 | Modelagem: minimundo, modelo conceitual, justificativas, ADRs, diagrama ER e DDL | [`docs/`](docs/) e [`sql/`](sql/) |
+| 2 | DDL corrigido, melhorias M1–M7, carga simulada, validação e testes (MySQL 8) | [`parte2/`](parte2/) |
+| 3 | Controle de acesso (perfis e papéis), transações, índice com `EXPLAIN` e plano de backup | [`parte3/`](parte3/) |
+
+## Como rodar
+
+Em um MySQL 8 local, como `root`. Cada parte tem a sua própria ordem de execução no `README.md` da pasta.
+
+1. **Parte 1**: `mysql -u root -p < sql/01-ddl.sql` (schema `Sledger`) e depois `sql/02-verificacao.sql`. No MySQL Workbench: **File → Open SQL Script** → `sql/01-ddl.sql` → Execute.
+2. **Parte 2**: os scripts de [`parte2/`](parte2/), na ordem do [`parte2/README.md`](parte2/README.md) (schema `sys2`).
+3. **Parte 3**: [`parte3/Sledger-PjBL-Final.sql`](parte3/Sledger-PjBL-Final.sql) roda as Partes 1, 2 e 3 do zero no schema `sledger`, com um único comando: `mysql -u root < parte3/Sledger-PjBL-Final.sql`. Antes, troque as senhas placeholder dos usuários (ver [`parte3/README.md`](parte3/README.md)).
+
+## Entrega da Parte 1 (`docs/` + `sql/`)
 
 | Arquivo | Conteúdo |
 |---------|----------|
@@ -30,14 +43,6 @@ Sistema de custódia de criptomoedas com partida dobrada e prova de reservas —
 | [`docs/adr/`](docs/adr/) | Decisões de modelagem (ADRs 0001–0004) |
 | [`sql/01-ddl.sql`](sql/01-ddl.sql) | DDL MySQL 8 |
 | [`sql/02-verificacao.sql`](sql/02-verificacao.sql) | Consultas de evidência: partida dobrada, saldo e prova de reservas |
-
-## Como rodar o SQL
-
-```bash
-mysql -u root -p < sql/01-ddl.sql
-```
-
-No MySQL Workbench: **File → Open SQL Script** → `sql/01-ddl.sql` → Execute.
 
 ## Decisões principais
 
